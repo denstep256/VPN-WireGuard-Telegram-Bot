@@ -5,14 +5,14 @@ from zoneinfo import ZoneInfo
 import config
 
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy import select, update
 
 from app.addons.utilits import parse_date_value
 from app.database.models import Subscribers, async_session
 from app.planners.scheduler_runtime import get_scheduler
-from app.vpn.provisioning import format_service_location, get_protocol_label, get_record_protocol
+from app.users.keyboard import get_subscription_action_kb
+from app.vpn.provisioning import PROTOCOL_XUI, get_protocol_label, get_record_protocol
 
 
 logger = logging.getLogger(__name__)
@@ -36,23 +36,17 @@ async def check_subscriptions(bot: Bot):
                 continue
             processed += 1
 
+            protocol = get_record_protocol(subscription)
+            next_step = (
+                "Продлите подписку, чтобы сохранить доступ."
+                if protocol == PROTOCOL_XUI
+                else "Выберите тариф VLESS, чтобы продолжить пользоваться VPN."
+            )
             message = (
                 "⏳ <b>Напоминание о подписке</b>\n\n"
-                f"Протокол: <b>{get_protocol_label(get_record_protocol(subscription))}</b>\n"
-                f"Срок доступа к серверу <b>{format_service_location(get_record_protocol(subscription), subscription.server_region, subscription.server_region_id)}</b> "
-                f"заканчивается <b>{expiry.isoformat()}</b>.\n"
-                "Продлите сейчас, чтобы не терять подключение."
-            )
-
-            renew_kb = InlineKeyboardMarkup(
-                inline_keyboard=[
-                    [
-                        InlineKeyboardButton(
-                            text="🔁 Продлить подписку",
-                            callback_data=f"renew_open|{subscription.id}",
-                        )
-                    ]
-                ]
+                f"Подключение: <b>{get_protocol_label(protocol)}</b>\n"
+                f"Доступ действует до <b>{expiry.isoformat()}</b>.\n"
+                f"{next_step}"
             )
 
             try:
@@ -60,7 +54,7 @@ async def check_subscriptions(bot: Bot):
                     chat_id=subscription.tg_id,
                     text=message,
                     parse_mode="HTML",
-                    reply_markup=renew_kb,
+                    reply_markup=get_subscription_action_kb(subscription.id, protocol),
                 )
                 await session.execute(
                     update(Subscribers)

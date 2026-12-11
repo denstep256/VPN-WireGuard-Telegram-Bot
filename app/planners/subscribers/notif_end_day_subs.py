@@ -3,7 +3,6 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from aiogram import Bot
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from apscheduler.triggers.cron import CronTrigger
 from sqlalchemy import func, select, text
 
@@ -11,7 +10,8 @@ import config
 from app.addons.utilits import parse_date_value
 from app.database.models import Subscribers, async_session, refresh_user_protocol
 from app.planners.scheduler_runtime import get_scheduler
-from app.vpn.provisioning import get_protocol_label, get_record_protocol, remove_vpn_access
+from app.users.keyboard import get_subscription_action_kb
+from app.vpn.provisioning import PROTOCOL_XUI, get_protocol_label, get_record_protocol, remove_vpn_access
 
 logger = logging.getLogger(__name__)
 
@@ -44,15 +44,18 @@ async def check_subscriptions_subs(bot: Bot):
             logger.exception("Не удалось отозвать просроченный доступ: sub_id=%s", sub_id)
             continue
 
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="🔁 Продлить подписку", callback_data=f"renew_open|{sub_id}")
-        ]])
+        next_step = (
+            "Продлите подписку, чтобы вернуть доступ."
+            if protocol == PROTOCOL_XUI
+            else "Выберите тариф VLESS, чтобы снова пользоваться VPN."
+        )
         try:
             await bot.send_message(
                 subscription.tg_id,
-                f"⚠️ <b>Срок подписки {get_protocol_label(protocol)} истёк</b>\n\n"
-                "Продлите подписку, чтобы вернуть доступ.",
-                parse_mode="HTML", reply_markup=keyboard,
+                "⚠️ <b>Срок подписки истёк</b>\n\n"
+                f"Подключение: <b>{get_protocol_label(protocol)}</b>\n"
+                f"{next_step}",
+                parse_mode="HTML", reply_markup=get_subscription_action_kb(sub_id, protocol),
             )
         except Exception:
             logger.exception("Не удалось отправить уведомление об окончании подписки: sub_id=%s", sub_id)

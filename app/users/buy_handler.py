@@ -16,12 +16,12 @@ async def send_tariffs(message: Message, tg_id: int) -> None:
     await message.answer(build_tariff_caption(discount), reply_markup=get_buy_kb(), parse_mode="HTML")
 
 
-@user_buy_router.message(F.text == BUTTON_TEXTS["products"])
+@user_buy_router.message(F.text.in_({BUTTON_TEXTS["products"], "Оформить VPN 🚀"}))
 async def show_tariffs(message: Message):
     await send_tariffs(message, message.from_user.id)
 
 
-@user_buy_router.callback_query(F.data.startswith("proto|") | F.data.startswith("srv|"))
-async def show_tariffs_from_old_keyboard(call: CallbackQuery):
+@user_buy_router.callback_query((F.data == "show_tariffs") | F.data.startswith("proto|") | F.data.startswith("srv|"))
+async def show_tariffs_from_button(call: CallbackQuery):
     await send_tariffs(call.message, call.from_user.id)
     await call.answer()

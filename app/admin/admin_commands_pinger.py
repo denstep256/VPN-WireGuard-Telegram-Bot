@@ -51,7 +51,7 @@ async def ping_servers(message: Message):
         return
 
     servers = [(label, urlsplit(url).hostname) for label, url in (
-        ("WireGuard", config.WG_ADDRESS), ("3x-ui", config.XUI_PANEL_ADDRESS),
+        ("Сервер подключений с файлом", config.WG_ADDRESS), ("3x-ui", config.XUI_PANEL_ADDRESS),
     ) if urlsplit(url).hostname]
     if not servers:
         await message.answer("Укажите адреса серверов в config.py.")

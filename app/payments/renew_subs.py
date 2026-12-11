@@ -24,6 +24,7 @@ from app.payments.pricing import (
     parse_renew_payload,
 )
 from app.vpn.provisioning import (
+    PROTOCOL_XUI,
     get_protocol_label,
     get_record_protocol,
     create_vpn_access,
@@ -41,9 +42,9 @@ RENEW_LABELS = {
 }
 
 RENEW_TITLES = {
-    "monthly_subs": "Продление VPN на 1 мес.",
-    "semi_annual_subs": "Продление VPN на 6 мес.",
-    "annual_subs": "Продление VPN на 12 мес.",
+    "monthly_subs": "Продление VLESS на 1 мес.",
+    "semi_annual_subs": "Продление VLESS на 6 мес.",
+    "annual_subs": "Продление VLESS на 12 мес.",
 }
 
 
@@ -69,6 +70,9 @@ async def create_invoice_for_renew(call: CallbackQuery):
         sub = sub_res.scalar_one_or_none()
         if not sub:
             await call.answer("❌ Подписка не найдена.", show_alert=True)
+            return
+        if get_record_protocol(sub) != PROTOCOL_XUI:
+            await call.answer("Продление закрыто. Выберите новый тариф VLESS.", show_alert=True)
             return
 
         discount = await get_active_discount_percent(session, tg_id)
@@ -162,11 +166,20 @@ async def renew_pre_checkout(pre_checkout_query: PreCheckoutQuery, bot: Bot):
         )
         return
 
+    if get_record_protocol(sub) != PROTOCOL_XUI:
+        await bot.answer_pre_checkout_query(
+            pre_checkout_query.id,
+            ok=False,
+            error_message="Продление закрыто. Выберите новый тариф VLESS.",
+        )
+        return
+
     await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
 
 
 @renew_pay_router.message(F.successful_payment.invoice_payload.startswith("renew|"))
 async def handle_renew_success(message: Message):
+    # Finish any payment that Telegram already approved before legacy renewals were closed.
     try:
         plan, sub_id, discount_from_payload, bonus_reserved = parse_renew_payload(
             message.successful_payment.invoice_payload
@@ -312,7 +325,7 @@ async def handle_renew_success(message: Message):
 
     await message.answer(
         "✅ <b>Подписка продлена!</b>\n\n"
-        f"🛡️ <b>Протокол:</b> {get_protocol_label(protocol)}\n"
+        f"🛡️ <b>Подключение:</b> {get_protocol_label(protocol)}\n"
         f"💳 <b>Тариф:</b> {RENEW_LABELS[plan]}\n"
         f"💰 <b>Списано бонусов:</b> {bonus_to_spend} ₽\n"
         f"⏳ <b>Активна до:</b> <b>{new_expiry.isoformat()}</b>"

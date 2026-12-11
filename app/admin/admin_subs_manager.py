@@ -14,8 +14,6 @@ from app.admin.admin_keyboard import cancel_kb
 from app.database.models import async_session, Subscribers, User, refresh_user_protocol
 from app.payments.payments import issue_subscription
 from app.vpn.provisioning import (
-    PROTOCOL_BOTH,
-    PROTOCOL_WIREGUARD,
     PROTOCOL_XUI,
     create_vpn_access,
     format_service_location,
@@ -79,7 +77,6 @@ class SubsFSM(StatesGroup):
     listing_subs = State()
     chosen_sub = State()
 
-    choosing_protocol = State()
     choosing_new_months = State()
 
     choosing_extend_months = State()
@@ -247,8 +244,10 @@ async def select_sub(call: CallbackQuery, state: FSMContext):
 
     await state.update_data(sub_id=sub_id)
 
+    protocol = get_record_protocol(sub)
     kb = InlineKeyboardBuilder()
-    kb.button(text="♻️ Продлить", callback_data=f"subs:extend_menu:{sub_id}")
+    if protocol == PROTOCOL_XUI:
+        kb.button(text="♻️ Продлить", callback_data=f"subs:extend_menu:{sub_id}")
     kb.button(text="➖ Уменьшить (дни)", callback_data=f"subs:reduce_menu:{sub_id}")
     kb.button(text="🗑 Удалить", callback_data=f"subs:delete_menu:{sub_id}")
     kb.button(text="◀️ К списку", callback_data="subs:back_to_list")
@@ -257,9 +256,9 @@ async def select_sub(call: CallbackQuery, state: FSMContext):
 
     await call.message.answer(
         f"<b>Подписка id {sub.id}</b>\n"
-        f"Протокол: <b>{get_protocol_label(get_record_protocol(sub))}</b>\n"
+        f"Подключение: <b>{get_protocol_label(protocol)}</b>\n"
         f"Тариф: <b>{sub.subscription}</b>\n"
-        f"Сервер: <b>{format_service_location(get_record_protocol(sub), sub.server_region, sub.server_region_id)}</b>\n"
+        f"Сервер: <b>{format_service_location(protocol, sub.server_region, sub.server_region_id)}</b>\n"
         f"До: <b>{sub.expiry_date}</b>\n"
         f"Клиент: <b>{sub.file_name}</b>",
         parse_mode="HTML",
@@ -290,35 +289,8 @@ async def create_new_start(call: CallbackQuery, state: FSMContext):
         await state.clear()
         return
 
-    kb = InlineKeyboardBuilder()
-    kb.button(text="WireGuard и VLESS", callback_data=f"subs:protocol:{PROTOCOL_BOTH}")
-    kb.button(text="WireGuard", callback_data=f"subs:protocol:{PROTOCOL_WIREGUARD}")
-    kb.button(text="VLESS", callback_data=f"subs:protocol:{PROTOCOL_XUI}")
-    kb.button(text="◀️ К списку", callback_data="subs:back_to_list")
-    kb.button(text="❌ Отмена", callback_data="subs:cancel")
-    kb.adjust(1)
-
-    await call.message.answer("Выберите протокол для новой подписки:", reply_markup=kb.as_markup())
-    await call.answer()
-    await state.set_state(SubsFSM.choosing_protocol)
-
-
-@admin_subs_router.callback_query(SubsFSM.choosing_protocol, F.data.startswith("subs:protocol:"))
-async def create_new_pick_protocol(call: CallbackQuery, state: FSMContext):
-    if not is_admin(call.from_user.id):
-        await call.answer("Нет доступа", show_alert=True)
-        await state.clear()
-        return
-
-    protocol = call.data.split(":")[-1]
-    if protocol not in {PROTOCOL_WIREGUARD, PROTOCOL_XUI, PROTOCOL_BOTH}:
-        await call.answer("Некорректный протокол", show_alert=True)
-        return
-
-    await state.update_data(protocol=protocol)
-
     kb = months_kb(prefix="subs:new_months")
-    await call.message.answer("На сколько месяцев выдать подписку?", reply_markup=kb.as_markup())
+    await call.message.answer("На сколько месяцев выдать подписку VLESS?", reply_markup=kb.as_markup())
     await call.answer()
     await state.set_state(SubsFSM.choosing_new_months)
 
@@ -340,7 +312,7 @@ async def create_new_finish(call: CallbackQuery, state: FSMContext):
 
     data = await state.get_data()
     tg_id = int(data["tg_id"])
-    protocol = data.get("protocol", PROTOCOL_WIREGUARD)
+    protocol = PROTOCOL_XUI
     region = ""
     region_id = 0
 
@@ -446,6 +418,10 @@ async def extend_menu(call: CallbackQuery, state: FSMContext):
         await call.answer("Подписка не найдена", show_alert=True)
         return
 
+    if get_record_protocol(sub) != PROTOCOL_XUI:
+        await call.answer("Продление для этого подключения закрыто.", show_alert=True)
+        return
+
     kb = months_kb(prefix=f"subs:extend:{sub_id}")
     await call.message.answer(
         f"Продление подписки <b>{sub_id}</b>\n"
@@ -485,15 +461,20 @@ async def extend_finish(call: CallbackQuery, state: FSMContext):
 
     try:
         async with async_session() as session:
+            await session.execute(text("BEGIN IMMEDIATE"))
             res = await session.execute(select(Subscribers).where(Subscribers.id == sub_id, Subscribers.tg_id == tg_id))
             sub = res.scalar_one_or_none()
             if not sub:
                 await call.answer("Подписка не найдена", show_alert=True)
                 return
 
+            protocol = get_record_protocol(sub)
+            if protocol != PROTOCOL_XUI:
+                await call.answer("Продление для этого подключения закрыто.", show_alert=True)
+                return
+
             current_exp = parse_date(sub.expiry_date)
             new_exp = (current_exp + timedelta(days=months * 30)).strftime(DATE_FMT)
-            protocol = get_record_protocol(sub)
             client_name = sub.file_name
 
             await session.execute(

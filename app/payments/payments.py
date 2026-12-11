@@ -10,7 +10,7 @@ from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, LabeledPrice, Message, PreCheckoutQuery
 from sqlalchemy import select, text
 
-from app.addons.utilits import calculate_expiry_date, check_available_clients_count, generate_client_name, parse_date_value
+from app.addons.utilits import calculate_expiry_date, check_vless_capacity, generate_client_name, parse_date_value
 from app.database.models import Payments, Referral, Subscribers, User, async_session, refresh_user_protocol
 from app.payments.pricing import (
     CALLBACK_TO_PAYLOAD_PLAN,
@@ -30,6 +30,7 @@ from app.payments.pricing import (
 )
 from app.vpn.provisioning import (
     AccessResult,
+    PROTOCOL_XUI,
     create_vpn_access,
     get_protocol_label,
     send_access_to_user,
@@ -154,9 +155,17 @@ async def process_pre_checkout_query(pre_checkout_query: PreCheckoutQuery, bot: 
         )
         return
 
+    if protocol != PROTOCOL_XUI:
+        await bot.answer_pre_checkout_query(
+            pre_checkout_query.id,
+            ok=False,
+            error_message="Этот счёт устарел. Откройте «Тарифы VLESS» и оформите новый счёт.",
+        )
+        return
+
     try:
         async with asyncio.timeout(8):
-            is_available = await check_available_clients_count(protocol)
+            is_available = await check_vless_capacity()
     except Exception:
         logger.exception(
             "Ошибка проверки доступности перед платежом: tg_id=%s protocol=%s",
@@ -203,6 +212,7 @@ async def issue_subscription(client_name: str, tg_id: int) -> tuple[AccessResult
     | F.successful_payment.invoice_payload.startswith("annual_subs")
 )
 async def handle_successful_payment(message: Message):
+    # A payment approved before the switch still grants the access described in its invoice.
     try:
         plan, protocol, discount_from_payload, bonus_reserved = parse_buy_payload(
             message.successful_payment.invoice_payload

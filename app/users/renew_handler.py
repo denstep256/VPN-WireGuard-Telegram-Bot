@@ -12,6 +12,7 @@ from app.payments.payments import issue_subscription
 from app.payments.pricing import get_active_discount_percent
 from app.users.handlers import texts_for_bot
 from app.vpn.provisioning import (
+    PROTOCOL_XUI,
     has_xui,
     build_xui_monitoring_lines,
     get_protocol_label,
@@ -27,7 +28,7 @@ async def _send_trial_access(call: CallbackQuery, trial: TestPeriod) -> None:
     protocol = get_record_protocol(trial)
     text = (
         "📌 <b>Пробная подписка</b>\n\n"
-        f"🛡️ <b>Протокол:</b> {get_protocol_label(protocol)}\n"
+        f"🛡️ <b>Подключение:</b> {get_protocol_label(protocol)}\n"
         f"⏳ <b>Активна до:</b> {trial.expiry_date}\n"
     )
 
@@ -78,7 +79,7 @@ async def check_subscribe_button(message: Message):
         buttons.append([InlineKeyboardButton(text=text, callback_data=callback_data)])
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=buttons)
-    await message.answer("🔐 <b>Ваши активные подключения</b>", reply_markup=keyboard, parse_mode='HTML')
+    await message.answer("🔐 <b>Мои подключения</b>", reply_markup=keyboard, parse_mode='HTML')
 
 
 @user_renew_router.callback_query(F.data == "no_renew_test")
@@ -168,18 +169,17 @@ async def handle_subscribe_click(call: CallbackQuery):
 
     text = (
         "📌 <b>Ваша подписка</b>\n\n"
-        f"🛡️ <b>Протокол:</b> {get_protocol_label(protocol)}\n"
+        f"🛡️ <b>Подключение:</b> {get_protocol_label(protocol)}\n"
         f"💳 <b>Тариф:</b> {format_tariff(sub.subscription)}\n"
         f"⏳ <b>Активна до:</b> {sub.expiry_date}\n"
     )
     if monitoring_lines:
         text += "\n" + "\n".join(monitoring_lines) + "\n"
 
-    kb_renew = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔁 Продлить подписку", callback_data=f"renew_open|{sub_id}")]
-    ])
+    if protocol != PROTOCOL_XUI:
+        text += "\nПродление для этого подключения закрыто."
 
-    await call.message.answer(text, parse_mode="HTML", reply_markup=kb_renew)
+    await call.message.answer(text, parse_mode="HTML", reply_markup=kb.get_subscription_action_kb(sub_id, protocol))
 
     await send_existing_access_to_user(call.message, sub)
 
@@ -205,13 +205,14 @@ async def handle_renew_open(call: CallbackQuery):
             await call.answer("❌ Подписка не найдена.", show_alert=True)
             return
 
-        protocol = get_record_protocol(sub)
+        if get_record_protocol(sub) != PROTOCOL_XUI:
+            await call.answer("Продление закрыто. Выберите новый тариф VLESS.", show_alert=True)
+            return
         discount_percent = await get_active_discount_percent(session, tg_id)
 
     caption_text = build_tariff_caption(
         discount_percent=discount_percent,
         renew_file_name=sub.file_name,
-        protocol=protocol,
     )
     await call.message.answer(
         caption_text, parse_mode="HTML", reply_markup=kb.get_renew_buy_kb(sub_id=sub_id)

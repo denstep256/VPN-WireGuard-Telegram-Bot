@@ -15,6 +15,7 @@ from config import (
 )
 
 from app.database.models import Payments, PromoCode, PromoRedemption, User
+from app.vpn.provisioning import PROTOCOL_BOTH, PROTOCOL_WIREGUARD, PROTOCOL_XUI
 
 
 MIN_PAY_RUB = int(getattr(config, "MIN_PAY_RUB", 50))
@@ -34,9 +35,9 @@ PLAN_TO_MONTHS = {
 }
 
 PLAN_TITLES = {
-    "monthly_subs": "Доступ к VPN на 1 мес.",
-    "semi_annual_subs": "Доступ к VPN на 6 мес.",
-    "annual_subs": "Доступ к VPN на 12 мес.",
+    "monthly_subs": "Подписка VLESS на 1 мес.",
+    "semi_annual_subs": "Подписка VLESS на 6 мес.",
+    "annual_subs": "Подписка VLESS на 12 мес.",
 }
 
 PLAN_LABELS = {
@@ -86,7 +87,7 @@ def calc_bonus_to_use(price_after_discount: int, user_bonus_balance: int) -> int
 
 
 def build_buy_payload(plan: str, discount: int, bonus_used: int) -> str:
-    return f"{plan}|d{discount}|b{bonus_used}"
+    return f"{plan}|vless|d{discount}|b{bonus_used}"
 
 
 def parse_buy_payload(payload: str) -> tuple[str, str, int, int]:
@@ -96,13 +97,15 @@ def parse_buy_payload(payload: str) -> tuple[str, str, int, int]:
         raise ValueError("Unknown plan")
 
     flags = parts[1:]
-    protocol = "both"
-    if flags and flags[0] in {"wireguard", "xui"}:
-        # Invoices already sent by the old bot retain their original entitlement.
+    protocol = PROTOCOL_BOTH
+    if flags and flags[0] == "vless":
+        protocol = PROTOCOL_XUI
+        flags = flags[1:]
+    elif flags and flags[0] in {PROTOCOL_WIREGUARD, PROTOCOL_XUI}:
         protocol = flags[0]
         flags = flags[3:]
     elif flags and not flags[0].startswith("d"):
-        protocol = "wireguard"
+        protocol = PROTOCOL_WIREGUARD
         flags = flags[2:]
 
     discount = 0

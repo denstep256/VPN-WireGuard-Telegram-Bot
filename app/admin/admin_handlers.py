@@ -17,7 +17,7 @@ from openpyxl.utils import get_column_letter
 
 import app.admin.admin_keyboard as kb
 from app.users.keyboard import get_main_keyboard
-from app.vpn.provisioning import PROTOCOL_WIREGUARD, PROTOCOL_XUI, get_vpn_client_count
+from app.vpn.provisioning import PROTOCOL_WIREGUARD, PROTOCOL_XUI, get_protocol_label, get_vpn_client_count
 from config import ADMIN_ID
 from app.database.models import async_session, TestPeriod, User, Subscribers, Payments
 
@@ -142,7 +142,8 @@ async def clients_on_servers_wg(message: Message):
 
     total_clients = 0
     lines = ["📊 <b>Клиенты VPN</b>"]
-    for protocol, label in [(PROTOCOL_WIREGUARD, "WireGuard"), (PROTOCOL_XUI, "VLESS")]:
+    for protocol in (PROTOCOL_XUI, PROTOCOL_WIREGUARD):
+        label = "Подключения с файлом" if protocol == PROTOCOL_WIREGUARD else get_protocol_label(protocol)
         try:
             count = await get_vpn_client_count(protocol)
             total_clients += count

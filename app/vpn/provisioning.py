@@ -19,9 +19,9 @@ PROTOCOL_WIREGUARD = "wireguard"
 PROTOCOL_XUI = "xui"
 PROTOCOL_BOTH = "both"
 PROTOCOL_LABELS = {
-    PROTOCOL_WIREGUARD: "WireGuard",
+    PROTOCOL_WIREGUARD: "Подключение с файлом",
     PROTOCOL_XUI: "VLESS",
-    PROTOCOL_BOTH: "WireGuard и VLESS",
+    PROTOCOL_BOTH: "VLESS и подключение с файлом",
 }
 
 
@@ -136,9 +136,9 @@ async def send_access_to_user(message: Message, access: AccessResult) -> None:
     if has_wireguard(access.protocol):
         path = access.local_file_path or wg_config_path(access.client_name)
         if path.is_file():
-            await message.answer_document(FSInputFile(path), caption="Конфигурация WireGuard")
+            await message.answer_document(FSInputFile(path), caption="Файл конфигурации VPN")
         else:
-            await message.answer("⚠️ Файл конфигурации WireGuard не найден. Напишите в поддержку.")
+            await message.answer("⚠️ Файл конфигурации не найден. Напишите в поддержку.")
     if has_xui(access.protocol):
         if access.subscription_url:
             link = html.escape(access.subscription_url)

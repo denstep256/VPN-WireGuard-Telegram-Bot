@@ -1,8 +1,7 @@
 import json
 from datetime import datetime
-from html import escape
 
-from aiogram.types import Message
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram import Router, F
@@ -67,19 +66,12 @@ async def help_main_button(message: Message, state: FSMContext):
 
 @router.message(F.text == BUTTON_TEXTS["how_connect"])
 async def send_connection_instructions(message: Message):
-    instructions = (
-        ("VLESS", config.VPN_INSTRUCTION_VLESS),
-        ("WireGuard для iPhone", config.VPN_INSTRUCTION_IOS_URL),
-        ("WireGuard для Android", config.VPN_INSTRUCTION_ANDROID_URL),
-    )
-    text = "\n".join([
-        "Чтобы настроить VPN, откройте инструкцию для вашего подключения.",
-        "",
-        *(f'<a href="{escape(url)}">{label}</a>' for label, url in instructions),
-    ])
     await message.answer(
-        text,
+        "<b>Как подключить VLESS</b>\n\n"
+        "Откройте «Мои подключения 🔐» и скопируйте ссылку подписки. "
+        "Затем добавьте её в приложение по инструкции.",
         parse_mode="HTML",
-        reply_markup=kb.get_main_keyboard(message.from_user.id),
-        disable_web_page_preview=True,
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="Открыть инструкцию", url=config.VPN_INSTRUCTION_VLESS)
+        ]]),
     )

@@ -40,7 +40,7 @@ async def check_subscriptions_trial(bot: Bot):
 
             message = (
                 "⏳ <b>Пробный период заканчивается завтра</b>\n\n"
-                f"Протокол: <b>{get_protocol_label(get_record_protocol(trial))}</b>\n"
+                f"Подключение: <b>{get_protocol_label(get_record_protocol(trial))}</b>\n"
                 f"Доступ действует до <b>{expiry.isoformat()}</b>.\n"
                 "Чтобы не терять подключение, выберите платный тариф заранее."
             )
