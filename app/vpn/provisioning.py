@@ -19,9 +19,9 @@ PROTOCOL_WIREGUARD = "wireguard"
 PROTOCOL_XUI = "xui"
 PROTOCOL_BOTH = "both"
 PROTOCOL_LABELS = {
-    PROTOCOL_WIREGUARD: "Подключение с файлом",
+    PROTOCOL_WIREGUARD: "WireGuard",
     PROTOCOL_XUI: "VLESS",
-    PROTOCOL_BOTH: "VLESS и подключение с файлом",
+    PROTOCOL_BOTH: "VLESS и WireGuard",
 }
 
 
