@@ -35,9 +35,9 @@ PLAN_TO_MONTHS = {
 }
 
 PLAN_TITLES = {
-    "monthly_subs": "Подписка VLESS на 1 мес.",
-    "semi_annual_subs": "Подписка VLESS на 6 мес.",
-    "annual_subs": "Подписка VLESS на 12 мес.",
+    "monthly_subs": "Подписка на 1 мес.",
+    "semi_annual_subs": "Подписка на 6 мес.",
+    "annual_subs": "Подписка на 12 мес.",
 }
 
 PLAN_LABELS = {

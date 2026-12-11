@@ -42,9 +42,9 @@ RENEW_LABELS = {
 }
 
 RENEW_TITLES = {
-    "monthly_subs": "Продление VLESS на 1 мес.",
-    "semi_annual_subs": "Продление VLESS на 6 мес.",
-    "annual_subs": "Продление VLESS на 12 мес.",
+    "monthly_subs": "Продление на 1 мес.",
+    "semi_annual_subs": "Продление на 6 мес.",
+    "annual_subs": "Продление на 12 мес.",
 }
 
 
@@ -170,7 +170,7 @@ async def renew_pre_checkout(pre_checkout_query: PreCheckoutQuery, bot: Bot):
         await bot.answer_pre_checkout_query(
             pre_checkout_query.id,
             ok=False,
-            error_message="Продление закрыто. Выберите новый тариф VLESS.",
+            error_message="Продление закрыто. Выберите новый тариф.",
         )
         return
 

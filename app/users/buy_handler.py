@@ -16,7 +16,7 @@ async def send_tariffs(message: Message, tg_id: int) -> None:
     await message.answer(build_tariff_caption(discount), reply_markup=get_buy_kb(), parse_mode="HTML")
 
 
-@user_buy_router.message(F.text.in_({BUTTON_TEXTS["products"], "Тарифы VLESS"}))
+@user_buy_router.message(F.text.in_({BUTTON_TEXTS["products"], "Тарифы"}))
 async def show_tariffs(message: Message):
     await send_tariffs(message, message.from_user.id)
 

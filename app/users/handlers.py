@@ -67,7 +67,7 @@ async def help_main_button(message: Message, state: FSMContext):
 @router.message(F.text == BUTTON_TEXTS["how_connect"])
 async def send_connection_instructions(message: Message):
     await message.answer(
-        "<b>Как подключить VLESS</b>\n\n"
+        "<b>Как подключить</b>\n\n"
         "Откройте «Мои подключения 🔐» и скопируйте ссылку подписки. "
         "Затем добавьте её в приложение по инструкции.",
         parse_mode="HTML",

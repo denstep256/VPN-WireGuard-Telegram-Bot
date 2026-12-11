@@ -47,7 +47,7 @@ async def check_subscriptions_subs(bot: Bot):
         next_step = (
             "Продлите подписку, чтобы вернуть доступ."
             if protocol == PROTOCOL_XUI
-            else "Выберите тариф VLESS, чтобы снова пользоваться VPN."
+            else "Выберите тариф, чтобы снова пользоваться VPN."
         )
         try:
             await bot.send_message(

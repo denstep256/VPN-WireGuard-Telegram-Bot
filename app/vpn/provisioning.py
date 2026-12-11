@@ -144,7 +144,7 @@ async def send_access_to_user(message: Message, access: AccessResult) -> None:
             link = html.escape(access.subscription_url)
             await message.answer(f"🔗 <b>Ссылка подписки VLESS</b>\n<code>{link}</code>", parse_mode="HTML")
         else:
-            await message.answer("⚠️ Ссылка VLESS временно недоступна. Напишите в поддержку.")
+            await message.answer("⚠️ Ссылка временно недоступна. Напишите в поддержку.")
 
 
 async def send_existing_access_to_user(message: Message, record) -> None:

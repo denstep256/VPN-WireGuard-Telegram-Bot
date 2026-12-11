@@ -97,9 +97,9 @@ def build_tariff_caption(
     renew_file_name: str | None = None,
 ) -> str:
     if renew_file_name:
-        lines = ["<b>Продление VLESS</b>", f"Подключение <code>{html.escape(renew_file_name)}</code>", ""]
+        lines = ["<b>Продление </b>", f"Подключение <code>{html.escape(renew_file_name)}</code>", ""]
     else:
-        lines = ["<b>Тарифы VLESS</b>", "Выберите срок подписки или попробуйте VPN на 3 дня.", ""]
+        lines = ["<b>Тарифы</b>", "Выберите срок подписки или попробуйте VPN на 3 дня.", ""]
     if discount_percent > 0:
         lines.extend(["", f"🎁 Скидка <b>{discount_percent}%</b> уже учтена в цене."])
     lines.extend(format_tariff_lines(discount_percent))
