@@ -1,6 +1,6 @@
 BUTTON_TEXTS = {
     # Главное меню
-    "products": "Тарифы VLESS",
+    "products": "Оформить VPN 🚀",
     "my_subs": "Мои подключения 🔐",
     "how_connect": "Как подключить ⚙️",
     "promocode": "Активировать промокод 🎟",

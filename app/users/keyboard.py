@@ -39,19 +39,17 @@ back_kb = ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text=BUTTON_TEXTS["back"
 
 def get_main_keyboard(user_id: int) -> ReplyKeyboardMarkup:
     keyboard = [
-        [
-            KeyboardButton(text=BUTTON_TEXTS["products"]),
-            KeyboardButton(text=BUTTON_TEXTS["my_subs"]),
-        ],
-        [
-            KeyboardButton(text=BUTTON_TEXTS["how_connect"]),
-            KeyboardButton(text=BUTTON_TEXTS["help"]),
-        ],
+        [KeyboardButton(text=BUTTON_TEXTS["products"])],
+        [KeyboardButton(text=BUTTON_TEXTS["my_subs"])],
+        [KeyboardButton(text=BUTTON_TEXTS["how_connect"])],
         [
             KeyboardButton(text=BUTTON_TEXTS["promocode"]),
             KeyboardButton(text=BUTTON_TEXTS["invite_friend"]),
         ],
-        [KeyboardButton(text=BUTTON_TEXTS["about"])],
+        [
+            KeyboardButton(text=BUTTON_TEXTS["help"]),
+            KeyboardButton(text=BUTTON_TEXTS["about"]),
+        ],
     ]
 
     if user_id == int(ADMIN_ID):
